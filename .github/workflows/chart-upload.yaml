@@ -1,0 +1,36 @@
+name: Common Helm chart upload
+
+on:
+  workflow_call:
+
+env:
+  REGION: ap-northeast-2
+  HELM_REGISTRY_URL: ""
+
+jobs:
+  upload-common-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helm-common-chart
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.ECR_ACC_KEY }}
+          aws-secret-access-key: ${{ secrets.ECR_SEC_KEY }}
+          aws-region: ${{ env.REGION }}
+
+      - name: Log in to ECR
+        run: |
+          aws ecr get-login-password --region $REGION | helm registry login --username AWS --password-stdin ${{ env.HELM_REGISTRY_URL }}
+
+      - name: Push Helm chart to ECR
+        run: |
+          helm push service-common-*.tgz oci://${{ secrets.MYDATA_HELM_REGISTRY_URL }}/helm
+          rm -rf service-common-*.tgz

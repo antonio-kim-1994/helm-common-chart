@@ -1,0 +1,22 @@
+{{- if .Values.rollout.horizontalPodAutoscaler.enabled -}}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ template "service.name" . }}-hpa
+  namespace: {{ .Values.global.namespace }}
+spec:
+  maxReplicas: {{ .Values.rollout.horizontalPodAutoscaler.replicas.max }}
+  minReplicas: {{ .Values.rollout.horizontalPodAutoscaler.replicas.min }}
+  scaleTargetRef:
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    name: {{ include "service.name" . }}-rollout
+  {{- with .Values.rollout.horizontalPodAutoscaler.metrics }}
+  metrics:
+  {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.rollout.horizontalPodAutoscaler.behavior}}
+  behavior:
+  {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end -}}

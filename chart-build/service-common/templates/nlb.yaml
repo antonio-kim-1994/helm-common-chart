@@ -1,0 +1,23 @@
+{{- if .Values.service.nlb.enabled -}}
+{{- $extraPorts := .Values.service.nlb.ports.extraPorts -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ template "service.name" . }}-nlb
+  namespace: {{ .Values.global.namespace }}
+{{- if .Values.service.nlb.annotations }}
+  annotations:
+{{ toYaml .Values.service.nlb.annotations | indent 4 }}
+{{- end }}
+spec:
+  ports:
+    - port: {{ .Values.service.nlb.ports.port }}
+      targetPort: {{ .Values.service.nlb.ports.targetPort }}
+      protocol: {{ .Values.service.nlb.ports.protocol }}
+{{- if $extraPorts }}
+{{ toYaml $extraPorts | indent 4 }}
+{{- end }}
+  type: LoadBalancer
+  selector:
+    {{ include "service.matchLables" . }}
+{{- end -}}

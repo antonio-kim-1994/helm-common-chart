@@ -1,0 +1,35 @@
+{{- if .Values.service.ingress.enabled -}}
+{{- $extraPaths := .Values.service.ingress.extraPaths -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ template "service.name" . }}-ingress
+  namespace: {{ .Values.global.namespace | default "default" }}
+{{- if .Values.service.ingress.annotations }}
+  annotations:
+    alb.ingress.kubernetes.io/actions.{{ include "service.name" . }}-service: >
+{{ include "ingress.annotation.default" . | indent 6 }}
+{{ toYaml .Values.service.ingress.annotations | indent 4}}
+{{- end }}
+  labels:
+    {{- include "service.common.Labels" . | nindent 4 }}
+{{- range $key, $value := .Values.service.ingress.extraLabels  }}
+  {{ $key }}: ${{ $value }}
+{{- end }}
+spec:
+  ingressClassName: {{ .Values.service.ingress.className }}
+  rules:
+    - host: {{ .Values.service.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.service.ingress.path }}
+            pathType: {{ .Values.service.ingress.pathType }}
+            backend:
+              service:
+                name: {{ include "service.name" . }}-service
+                port:
+                  name: use-annotation
+{{- if $extraPaths }}
+{{ toYaml $extraPaths | indent 10 }}
+{{- end }}
+{{- end -}}

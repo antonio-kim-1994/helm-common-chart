@@ -1,0 +1,45 @@
+{{- if .Values.service.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+{{- if .Values.service.annotations }}
+  annotations:
+{{ toYaml .Values.service.annotations | indent 4 }}
+{{- end }}
+  labels:
+    {{- include "service.common.Labels" . | nindent 4 }}
+{{- if .Values.service.labels }}
+{{toYaml .Values.service.labels | indent 4 }}
+{{- end }}
+  name: {{ template "service.name" . }}-preview
+  namespace: {{ .Values.global.namespace | default "default" }}
+spec:
+  type: {{ .Values.service.serviceType | default "ClusterIP" }}
+{{- if .Values.service.clusterIP }}
+  clusterIP: {{ .Values.service.clusterIP }}
+{{- end }}
+{{- if .Values.service.externalIPs }}
+  externalIPs:
+{{ toYaml .Values.service.externalIPs | indent 4 }}
+{{- end }}
+{{- if .Values.service.loadBalancerIP }}
+  loadBalancerIP: {{ .Values.service.loadBalancerIP }}
+{{- end }}
+{{- if .Values.service.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+  {{- range $cidr := .Values.service.loadBalancerSourceRanges }}
+    - {{ $cidr }}
+  {{- end }}
+{{ end }}
+  ports:
+    - name: http
+      port: {{ .Values.service.http.servicePort }}
+      protocol: TCP
+      targetPort: {{ .Values.service.http.targetPort }}
+    - name: https
+      port: {{ .Values.service.https.servicePort }}
+      protocol: TCP
+      targetPort: {{ .Values.service.https.targetPort }}
+  selector:
+    {{- include "service.matchLables" . | nindent 4 }}
+{{- end -}}

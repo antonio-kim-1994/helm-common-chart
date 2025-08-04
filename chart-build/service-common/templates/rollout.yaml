@@ -1,0 +1,91 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  {{- if .Values.rollout.annotations }}
+  annotations:
+  {{- toYaml .Values.rollout.annotations | nindent 4 }}
+  {{- end }}
+  labels:
+      {{- include "service.common.Labels" . | nindent 4 }}
+  {{- if .Values.rollout.labels }}
+  {{ toYaml .Values.rollout.labels | nindent 4 }}
+  {{- end }}
+  name: {{ include "service.name" . }}-rollout
+  namespace: {{ .Values.global.namespace | default "default" }}
+spec:
+  {{- if .Values.rollout.replicas }}
+  replicas: {{ .Values.rollout.replicas }}
+  {{- end }}
+  revisionHistoryLimit: {{ .Values.rollout.revisionHistory | default 2 }}
+  selector:
+    matchLabels:
+      {{- include "service.matchLables" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- if .Values.datadog.enabled }}
+        tags.datadoghq.com/env: {{ .Values.datadog.env }}
+        tags.datadoghq.com/service: {{ .Values.datadog.serviceName | default .Release.Name }}
+        tags.datadoghq.com/version: {{ .Values.datadog.version | default .Chart.AppVersion }}
+        admission.datadoghq.com/enabled: {{ .Values.datadog.enabled | quote | default "false" }}
+        {{- end }}
+        {{- include "service.common.Labels" . | nindent 8 }}
+        {{- if .Values.rollout.extraPodLabels }}
+        {{- toYaml .Values.rollout.extraPodLabels | nindent 8 }}
+        {{- end }}
+      {{- if .Values.rollout.annotations }}
+      annotations:
+      {{- toYaml .Values.rollout.annotations | nindent 8 }}
+      {{- end }}
+    spec:
+      containers:
+        - image: {{ .Values.rollout.image }}
+          imagePullPolicy: {{ .Values.rollout.imagePullPolicy | default "Always" }}
+          name: {{ include "service.name" . }}
+          {{- if .Values.rollout.env }}
+          env:
+            {{- toYaml .Values.rollout.env | nindent 12 }}
+          {{- end }}
+          {{- if .Values.rollout.command }}
+          command: {{ .Values.rollout.command | toJson }}
+          {{- end }}
+          {{- if .Values.rollout.args }}
+          args: {{ .Values.rollout.args | toJson }}
+          {{- end }}
+          {{- if or .Values.externalSecrets.enabled .Values.rollout.envFrom }}
+          envFrom:
+            {{- if .Values.externalSecrets.enabled }}
+            - secretRef:
+                name: {{ include "service.externalSecretName" . }}
+            {{- end }}
+            {{- if .Values.rollout.envFrom }}
+            {{- toYaml .Values.rollout.envFrom | nindent 12 }}
+            {{- end }}
+          {{- end }}
+          ports:
+            - containerPort: {{ .Values.rollout.containerPort }}
+              protocol: TCP
+          {{- with .Values.rollout.resources}}
+          resources:
+            {{- toYaml . | nindent 12}}
+          {{- end }}
+          {{- if .Values.rollout.extraVolumeMounts }}
+          volumeMounts:
+{{ toYaml .Values.rollout.extraVolumeMounts | indent 12 }}
+          {{- end }}
+      {{- if .Values.rollout.affinity }}
+      affinity:
+      {{- toYaml .Values.rollout.affinity | nindent 8 }}
+      {{- end }}
+      {{- if .Values.rollout.extraVolumes }}
+      volumes:
+{{ toYaml .Values.rollout.extraVolumes | indent 8 }}
+      {{- end  }}
+  strategy:
+    {{- if .Values.rollout.deployStrategy.blueGreen }}
+    blueGreen:
+      activeService: {{ include "service.name" . }}-service
+      previewService: {{ include "service.name" . }}-preview
+      autoPromotionEnabled: {{ .Values.rollout.deployStrategy.blueGreen.autoPromotionEnabled }}
+      autoPromotionSeconds: {{ .Values.rollout.deployStrategy.blueGreen.autoPromotionSeconds }}
+    {{- end }}

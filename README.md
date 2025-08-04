@@ -1,2 +1,1 @@
-# helm-common-chart
-Helm Common Chart Template
+# Helm Common Chart Repository

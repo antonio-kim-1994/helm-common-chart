@@ -1,0 +1,47 @@
+name: Common Helm chart builder
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - .github/**
+      - .gitignore
+  workflow_dispatch:
+
+env:
+  REGION: ap-northeast-2
+
+jobs:
+  build-common_chart:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      UPDATE_VERSION: ${{ env.UPDATE_VERSION }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Package Helm Chart
+        run: |
+          pwd
+          helm package chart-build/service-common -d chart-build/output
+          
+          UPDATE_VERSION=$(yq '.version' chart-build/service-common/Chart.yaml)
+          echo "UPDATE_VERSION=${UPDATE_VERSION}" >> $GITHUB_ENV
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helm-common-chart
+          path: chart-build/output/*.tgz
+          retention-days: 5
+
+  # Multi-account releas를 위한 inherit 파이프라인
+  common_chart_release:
+    needs: build-common_chart
+    uses: ./.github/workflows/chart-upload.yaml
+    permissions:
+      contents: write
+    secrets: inherit

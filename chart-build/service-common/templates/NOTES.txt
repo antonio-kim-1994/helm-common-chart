@@ -1,0 +1,17 @@
+=================================================
+============== Service Information ==============
+=================================================
+
+[Service]
+    - Chart Name: {{ .Chart.Name }}
+    - Chart Version: {{ .Chart.Version }}
+    - Release Name: {{ template "service.name" . }}
+
+[Deploy Info]
+    - Namespace: {{ .Values.global.namespace }}
+    - Deployed Image: {{ .Values.rollout.image }}
+
+[Responsibility]
+    - Team: DevOps
+
+=================================================

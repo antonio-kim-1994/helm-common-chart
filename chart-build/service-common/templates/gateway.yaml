@@ -1,0 +1,20 @@
+{{- if .Values.global.virtualService.enabled -}}
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: {{ template "service.name" . }}-gateway
+  namespace: istio-system
+spec:
+  selector:
+    app: istio-ingressgateway
+    istio: ingressgateway
+  servers:
+    - port:
+        number: {{ .Values.service.http.servicePort }}
+        name: {{ include "service.name" . }}
+        protocol: HTTP
+      hosts:
+        {{- range .Values.global.hosts }}
+        - {{ . | quote }}
+        {{- end }}
+{{- end -}}
